@@ -3,96 +3,119 @@ import { row, playTrackByIndex, trn } from "./music.js";
 const PLAYLISTS_KEY = 'userPlaylists';
 
 // ========== STATE ==========
-let currentPlaylistIndices = [];       // ordered (or shuffled) indices of the active playlist
-let currentPlaylistIndicesSorted = []; // original sorted order
+let currentPlaylistIndices = [];
+let currentPlaylistIndicesSorted = [];
 let playlistShuffleOn = false;
-let playlistRepeatOn = false; 
+let playlistRepeatOn = false;
 let currentPlaylistPos = 0;
 
 // ========== HELPERS ==========
 function getPlaylists() {
-  const raw = localStorage.getItem(PLAYLISTS_KEY);
-  return raw ? JSON.parse(raw) : {};
+  try {
+    const raw = localStorage.getItem(PLAYLISTS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
 }
 
 function savePlaylists(playlists) {
-  localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists));
+  try {
+    localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists));
+  } catch (e) {
+    console.error('Failed to save playlists', e);
+    alert('Could not save playlist. Storage may be full.');
+  }
 }
 
 function getCurrentTrackId() {
   if (typeof trn !== 'undefined' && row[trn]) {
     const trackEl = row[trn].querySelector('.Track');
-    return trackEl ? trackEl.dataset.trackId : null;
+    return trackEl?.dataset.trackId || null;
   }
   return null;
 }
 
-// ========== SHUFFLE TOGGLE ==========
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
 
+// ========== SHUFFLE & REPEAT ==========
 function shuffleArray(arr) {
-    // Fisher‑Yates (same as fy, but takes an array and returns it)
-    for (let c = arr.length; c; ) {
-        const b = Math.random() * c-- | 0;
-        const d = arr[c];
-        arr[c] = arr[b];
-        arr[b] = d;
-    }
-    return arr;
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function updateButtonState(btnId, isActive, activeColor = '#eeeeee', inactiveColor = '#d7ffff') {
+  const btn = document.getElementById(btnId);
+  if (btn) btn.style.background = isActive ? activeColor : inactiveColor;
 }
 
 function togglePlaylistShuffle() {
   if (!document.body.classList.contains('playlist-view')) return;
 
   playlistShuffleOn = !playlistShuffleOn;
+  const currentIdx = (typeof trn !== 'undefined') ? trn : -1;
+
   if (playlistShuffleOn) {
-    const shuffled = [...currentPlaylistIndicesSorted];
-    shuffleArray(shuffled);
-    const currentIdx = (typeof trn !== 'undefined') ? trn : -1;
-    if (currentIdx >= 0 && shuffled.includes(currentIdx)) {
+    const shuffled = shuffleArray([...currentPlaylistIndicesSorted]);
+    if (currentIdx >= 0) {
       const pos = shuffled.indexOf(currentIdx);
-      shuffled.splice(pos, 1);
-      shuffled.unshift(currentIdx);
+      if (pos > -1) {
+        shuffled.splice(pos, 1);
+        shuffled.unshift(currentIdx);
+      }
     }
     currentPlaylistIndices = shuffled;
     currentPlaylistPos = 0;
   } else {
     currentPlaylistIndices = [...currentPlaylistIndicesSorted];
-    const currentIdx = (typeof trn !== 'undefined') ? trn : -1;
     const pos = currentPlaylistIndices.indexOf(currentIdx);
-    currentPlaylistPos = (pos >= 0) ? pos : 0;
+    currentPlaylistPos = pos >= 0 ? pos : 0;
   }
 
-  const sb = document.getElementById('Shuffle');
-  if (sb) sb.style.background = playlistShuffleOn ? '#eeeeee' : '#d7ffff';
+  updateButtonState('Shuffle', playlistShuffleOn);
+}
+
+function togglePlaylistRepeat() {
+  if (!document.body.classList.contains('playlist-view')) return;
+  playlistRepeatOn = !playlistRepeatOn;
+  updateButtonState('Repeat', playlistRepeatOn);
 }
 
 // ========== NAVIGATION ==========
 function playCurrentPlaylistTrack() {
   const idx = currentPlaylistIndices[currentPlaylistPos];
-  playTrackByIndex(idx);
+  if (idx !== undefined) playTrackByIndex(idx);
 }
 
-function playlistNext() {
-  if (currentPlaylistIndices.length === 0) return;
+export function playlistNext() {
+  if (!currentPlaylistIndices.length) return;
   currentPlaylistPos = (currentPlaylistPos + 1) % currentPlaylistIndices.length;
   playCurrentPlaylistTrack();
 }
 
-function playlistPrev() {
-  if (currentPlaylistIndices.length === 0) return;
+export function playlistPrev() {
+  if (!currentPlaylistIndices.length) return;
   currentPlaylistPos = (currentPlaylistPos - 1 + currentPlaylistIndices.length) % currentPlaylistIndices.length;
   playCurrentPlaylistTrack();
 }
 
-// Intercept all player controls when playlist-view is active
 function setupPlaylistNavigation() {
+  if (document.body.dataset.playlistNavBound) return;
+  document.body.dataset.playlistNavBound = '1';
+
   const nextBtn = document.getElementById('Next');
   const prevBtn = document.getElementById('Previous');
   const shuffleBtn = document.getElementById('Shuffle');
-  const audio = document.getElementById('PlayerAudio');
   const repeatBtn = document.getElementById('Repeat');
- 
-  // Next / Previous / Shuffle
+  const audio = document.getElementById('PlayerAudio');
+
   if (nextBtn) {
     nextBtn.addEventListener('click', (e) => {
       if (!document.body.classList.contains('playlist-view')) return;
@@ -120,76 +143,64 @@ function setupPlaylistNavigation() {
     }, { capture: true });
   }
 
- if (repeatBtn) {
+  if (repeatBtn) {
     repeatBtn.addEventListener('click', (e) => {
       if (!document.body.classList.contains('playlist-view')) return;
       e.stopImmediatePropagation();
       e.preventDefault();
-      playlistRepeatOn = !playlistRepeatOn;
-      repeatBtn.style.background = playlistRepeatOn ? '#eeeeee' : '#d7ffff';
+      togglePlaylistRepeat();
     }, { capture: true });
   }
 
-  // Auto‑advance: intercept ended event
-if (audio) {
-  audio.addEventListener('ended', (e) => {
-    if (!document.body.classList.contains('playlist-view')) return;
-	  e.stopImmediatePropagation();
-	  e.preventDefault();
+  if (audio) {
+    audio.addEventListener('ended', (e) => {
+      if (!document.body.classList.contains('playlist-view')) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
 
-	  if (playlistRepeatOn) {
-	    audio.currentTime = 0;
-	    audio.play();
-	    return;
-	  }
-	  playlistNext();
+      if (playlistRepeatOn) {
+        audio.currentTime = 0;
+        audio.play();
+        return;
+      }
+      playlistNext();
     }, { capture: true });
   }
 }
 
-// ========== RENDERING PLAYLISTS IN MODAL ==========
+// ========== RENDERING ==========
 function renderPlaylistList() {
   const playlists = getPlaylists();
   const container = document.getElementById('playlist-list');
   const label = document.getElementById('existing-label');
+  if (!container || !label) return;
+
   container.innerHTML = '';
   const names = Object.keys(playlists);
-  if (names.length === 0) {
+
+  if (!names.length) {
     label.style.display = 'none';
     return;
   }
   label.style.display = 'block';
+
   names.forEach(name => {
+    const safeName = escapeHtml(name);
     const div = document.createElement('div');
     div.className = 'playlist-item';
     div.innerHTML = `
-      <span class="playlist-name" data-name="${name}">${name}</span>
+      <span class="playlist-name" data-name="${safeName}">${safeName}</span>
       <div class="playlist-actions">
         <button class="add-to-existing-btn" title="Add current track">➕</button>
-    	<button class="share-playlist-btn" title="Share playlist">☍</button> 
+        <button class="share-playlist-btn" title="Share playlist">☍</button>
         <button class="delete-playlist-btn" title="Delete playlist">➖</button>
       </div>
     `;
 
-    div.querySelector('.playlist-name').addEventListener('click', (e) => {
-      e.stopPropagation();
-      showPlaylist(name);
-    });
-
-	div.querySelector('.share-playlist-btn').addEventListener('click', (e) => {
-	  e.stopPropagation();
-	  sharePlaylist(name);
-	});
-
-    div.querySelector('.add-to-existing-btn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      addToExistingPlaylist(name);
-    });
-
-    div.querySelector('.delete-playlist-btn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      deletePlaylist(name);
-    });
+    div.querySelector('.playlist-name').addEventListener('click', () => showPlaylist(name));
+    div.querySelector('.share-playlist-btn').addEventListener('click', () => sharePlaylist(name));
+    div.querySelector('.add-to-existing-btn').addEventListener('click', () => addToExistingPlaylist(name));
+    div.querySelector('.delete-playlist-btn').addEventListener('click', () => deletePlaylist(name));
 
     container.appendChild(div);
   });
@@ -207,23 +218,30 @@ function addToExistingPlaylist(name) {
   renderPlaylistList();
 }
 
+// ========== SHARE (compressed) ==========
 function sharePlaylist(name) {
   const playlists = getPlaylists();
   const trackIds = playlists[name];
-  if (!trackIds) return;
+  if (!trackIds || !trackIds.length) return;
 
-  const exportObj = { name, trackIds };
-  // Encode the object as a JSON string, then encode for a URL
-  const json = JSON.stringify(exportObj);
-  const hash = 'importPlaylist=' + encodeURIComponent(json);
-  const url = window.location.origin + window.location.pathname + '#' + hash;
+  const payload = name + '\t' + trackIds.join(',');
 
-  navigator.clipboard.writeText(url).then(() => {
-    alert('Shareable link copied to clipboard!');
-  }).catch(() => {
-    // Fallback: show the link in a prompt
-    prompt('Copy this link to share the playlist:', url);
-  });
+  let hash;
+  if (typeof LZString !== 'undefined') {
+    hash = 'p=' + LZString.compressToEncodedURIComponent(payload);
+  } else {
+    hash = 'importPlaylist=' + encodeURIComponent(JSON.stringify({ name, trackIds }));
+  }
+
+  const url = window.location.origin + window.location.pathname + window.location.search + '#' + hash;
+
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url)
+      .then(() => alert('Link copied!'))
+      .catch(() => prompt('Copy this link:', url));
+  } else {
+    prompt('Copy this link:', url);
+  }
 }
 
 function deletePlaylist(name) {
@@ -239,15 +257,14 @@ function deletePlaylist(name) {
 }
 
 // ========== SHOW / HIDE ==========
-function showPlaylist(name) {
+export function showPlaylist(name) {
   const playlists = getPlaylists();
   const trackIds = playlists[name] || [];
-  if (trackIds.length === 0) {
+  if (!trackIds.length) {
     alert('This playlist is empty.');
     return;
   }
 
-  // Build sorted indices
   const sorted = [];
   row.forEach((r, i) => {
     const trackEl = r.querySelector('.Track');
@@ -260,20 +277,19 @@ function showPlaylist(name) {
     }
   });
   sorted.sort((a, b) => a - b);
-  currentPlaylistIndicesSorted = [...sorted];
 
+  currentPlaylistIndicesSorted = [...sorted];
   playlistShuffleOn = false;
   currentPlaylistIndices = [...sorted];
+
   const currentIdx = (typeof trn !== 'undefined') ? trn : -1;
   const pos = currentPlaylistIndices.indexOf(currentIdx);
-  currentPlaylistPos = (pos >= 0) ? pos : 0;
-
-  const sb = document.getElementById('Shuffle');
-  if (sb) sb.style.background = '#d7ffff';
+  currentPlaylistPos = pos >= 0 ? pos : 0;
 
   playlistRepeatOn = false;
-  const rp = document.getElementById('Repeat');
-  if (rp) rp.style.background = '#d7ffff';
+
+  updateButtonState('Shuffle', false);
+  updateButtonState('Repeat', false);
 
   document.body.classList.add('playlist-view');
   document.body.dataset.activePlaylist = name;
@@ -281,33 +297,34 @@ function showPlaylist(name) {
   const showAllLink = document.getElementById('show-all-tracks-link');
   if (showAllLink) {
     showAllLink.style.display = 'inline';
-    showAllLink.textContent = `Showing "${name}" — Show All`;
+    showAllLink.textContent = `Showing "${escapeHtml(name)}" — Show All`;
   }
 
   closeModal();
 }
 
-function showAllTracks() {
+export function showAllTracks() {
   row.forEach(r => r.classList.remove('hidden-row'));
   document.body.classList.remove('playlist-view');
-  document.body.dataset.activePlaylist = '';
+  delete document.body.dataset.activePlaylist;
+
   currentPlaylistIndices = [];
   currentPlaylistIndicesSorted = [];
   currentPlaylistPos = 0;
   playlistShuffleOn = false;
   playlistRepeatOn = false;
-  const rp = document.getElementById('Repeat');
-  if (rp) rp.style.background = '#d7ffff';
-  const sb = document.getElementById('Shuffle');
-  if (sb) sb.style.background = '#d7ffff';
+
+  updateButtonState('Shuffle', false);
+  updateButtonState('Repeat', false);
+
   const showAllLink = document.getElementById('show-all-tracks-link');
   if (showAllLink) showAllLink.style.display = 'none';
 }
 
-// ========== CREATE ==========
+// ========== CREATE / MODAL ==========
 function createAndAddPlaylist() {
   const input = document.getElementById('new-playlist-name');
-  const name = input.value.trim();
+  const name = input?.value.trim();
   if (!name) {
     input.placeholder = 'Please enter a name';
     input.classList.add('invalid');
@@ -333,70 +350,22 @@ function closeModal() {
   if (addBtn) addBtn.style.background = '#d7ffff';
 }
 
-
-// ========== SHARE PLAYLIST ==========
-// Auto‑import playlist if URL contains #importPlaylist=
-function checkForImportHash() {
-  const hash = window.location.hash;
-  if (!hash.startsWith('#importPlaylist=')) return;
-
-  try {
-    const encoded = hash.slice('#importPlaylist='.length);
-    const json = decodeURIComponent(encoded);
-    const { name, trackIds } = JSON.parse(json);
-
-    if (!name || !Array.isArray(trackIds)) throw new Error('Invalid data');
-
-    const playlists = getPlaylists();
-    // Avoid overwriting an existing playlist – ask the user
-    if (playlists[name]) {
-      if (!confirm(`A playlist named "${name}" already exists. Overwrite it?`)) {
-        // Optionally, add as a copy
-        const newName = name + ' (imported)';
-        playlists[newName] = trackIds;
-        savePlaylists(playlists);
-        alert(`Imported as "${newName}".`);
-      } else {
-        playlists[name] = trackIds;
-        savePlaylists(playlists);
-      }
-    } else {
-      playlists[name] = trackIds;
-      savePlaylists(playlists);
-    }
-
-    // Clean the URL (optional)
-    history.replaceState(null, '', window.location.pathname);
-
-    // Show the imported playlist
-    showPlaylist(name);
-  } catch (e) {
-    console.error('Invalid playlist import hash', e);
-  }
-}
-
-// Run on load
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', checkForImportHash);
-} else {
-  checkForImportHash();
-}
-
-// ========== MODAL EVENTS ==========
 function bindModalEvents() {
+  if (document.body.dataset.playlistModalBound) return;
+  document.body.dataset.playlistModalBound = '1';
+
   const createBtn = document.getElementById('create-playlist-btn');
   const nameInput = document.getElementById('new-playlist-name');
   const showAllLink = document.getElementById('show-all-tracks-link');
+  const modal = document.getElementById('playlist-modal');
 
-  if (createBtn && !createBtn.dataset.bound) {
+  if (createBtn) {
     createBtn.addEventListener('click', createAndAddPlaylist);
-    createBtn.dataset.bound = '1';
   }
-  if (nameInput && !nameInput.dataset.bound) {
+  if (nameInput) {
     nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') createAndAddPlaylist();
     });
-    nameInput.dataset.bound = '1';
   }
   if (showAllLink) {
     showAllLink.addEventListener('click', (e) => {
@@ -404,10 +373,19 @@ function bindModalEvents() {
       showAllTracks();
     });
   }
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.style.display === 'flex') {
+      closeModal();
+    }
+  });
 }
 
-// ========== GLOBAL ADD BUTTON ==========
-window.add = function() {
+export function togglePlaylistModal() {
   const modal = document.getElementById('playlist-modal');
   if (!modal) return;
   const isOpen = modal.style.display === 'flex';
@@ -415,17 +393,86 @@ window.add = function() {
   const addBtn = document.getElementById('add');
   if (addBtn) addBtn.style.background = isOpen ? '#d7ffff' : '#bfb';
   if (!isOpen) {
-    document.getElementById('new-playlist-name').focus();
+    document.getElementById('new-playlist-name')?.focus();
     renderPlaylistList();
     bindModalEvents();
   }
-}; 
+}
+
+window.add = togglePlaylistModal;
+
+// ========== IMPORT (compressed + legacy) ==========
+function checkForImportHash() {
+  const hash = window.location.hash;
+  if (!hash) return;
+
+  let name, trackIds;
+
+  if (hash.startsWith('#p=')) {
+    if (typeof LZString === 'undefined') {
+      alert('Cannot import: LZ-String library not loaded.');
+      return;
+    }
+    try {
+      const decoded = LZString.decompressFromEncodedURIComponent(hash.slice(3));
+      if (!decoded) throw new Error('Decompression failed');
+      const tabIdx = decoded.indexOf('\t');
+      if (tabIdx === -1) throw new Error('Invalid format');
+      name = decoded.slice(0, tabIdx);
+      trackIds = decoded.slice(tabIdx + 1).split(',').filter(Boolean);
+    } catch (e) {
+      console.error('Invalid compressed playlist hash', e);
+      return;
+    }
+  } else if (hash.startsWith('#importPlaylist=')) {
+    try {
+      const json = decodeURIComponent(hash.slice('#importPlaylist='.length));
+      const obj = JSON.parse(json);
+      name = obj.name;
+      trackIds = obj.trackIds;
+    } catch (e) {
+      console.error('Invalid playlist import hash', e);
+      return;
+    }
+  } else {
+    return;
+  }
+
+  if (!name || !Array.isArray(trackIds)) {
+    console.error('Malformed playlist data');
+    return;
+  }
+
+  const playlists = getPlaylists();
+  let targetName = name;
+
+  if (playlists[name]) {
+    if (!confirm(`A playlist named "${name}" already exists. Overwrite it?`)) {
+      let copyNum = 1;
+      targetName = `${name} (imported)`;
+      while (playlists[targetName]) {
+        copyNum++;
+        targetName = `${name} (imported ${copyNum})`;
+      }
+    }
+  }
+
+  playlists[targetName] = trackIds;
+  savePlaylists(playlists);
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+
+  showPlaylist(targetName);
+}
 
 // ========== INIT ==========
-setupPlaylistNavigation();
+function init() {
+  setupPlaylistNavigation();
+  bindModalEvents();
+  checkForImportHash();
+}
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bindModalEvents);
+  document.addEventListener('DOMContentLoaded', init);
 } else {
-  bindModalEvents();
+  init();
 }
