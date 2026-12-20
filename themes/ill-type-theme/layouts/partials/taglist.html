@@ -1,11 +1,10 @@
 {{- if isset .Params "tags" -}}
-	{{- $tagsLen := len .Params.tags -}}
-	{{- if gt $tagsLen 0 -}}
+    {{- $tagsLen := len .Params.tags -}}
+    {{- if gt $tagsLen 0 -}}
 <div class="taglist">
-{{- range $k, $v := .Params.tags -}}
-{{- $url := printf "tags/%s" (. | urlize | lower) -}}
-	<text id="tag_{{ . | lower }}">{{ . | title | upper }}</text>
-{{- end -}}
+    {{- range .Params.tags -}}
+    <span id="tag_{{ . | lower }}">{{ . | title | upper }}</span>
+    {{- end -}}
 </div>
+    {{- end -}}
 {{- end -}}
-{{- end }}

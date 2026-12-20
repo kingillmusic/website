@@ -10,7 +10,7 @@ body {
 
 main {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
 }
 
 a { color: #000; cursor: pointer; background: none; text-decoration: none; }
@@ -121,8 +121,14 @@ nav { width: 95%; margin: auto; }
 }
 
 .TrackPlay { max-height: 1.2em; }
-.TrackTitle { text-transform: uppercase; font-weight: 700; }
-.taglist text, .songkey text, .bpm text { font-size: 70%; }
+.TrackTitle { 
+  text-transform: uppercase;
+  font-weight: 700; 
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.taglist span { font-size: 70%; }
 .songkey text, .bpm text { font-weight: 700; }
 
 .waveform-container {
@@ -293,6 +299,17 @@ form { display: flex; flex-direction: column; }
 input.invalid { border-color: #c00; }
 
 /* === FOOTER SVG === */
+#buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: 98%;
+  max-width: 640px;
+  bottom: 90px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
 .footerButtons {
   cursor: pointer;
   width: 70px;
@@ -301,16 +318,16 @@ input.invalid { border-color: #c00; }
   border-radius: 4px;
   place-items: center;
   background: #d7ffff;
-  margin: -0.5% 3%;
+  /*margin: -0.5% 3%;*/
   transition: background 0.3s ease;
 }
-
 .footerButtons > img {
   display: block;
   max-height: 1.5em;
   padding: 0.8vh 1vh;
   z-index: 2;
 }
+
 
 /* === SHARE === */
 #CopiedMessage {

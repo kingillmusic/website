@@ -8,8 +8,7 @@
     {{- if gt (len $keys) 0 -}}
 <div class="songkey">
         {{- range $keys -}}
-            {{- $url := printf "key/%s" (. | urlize ) -}}
-    <text id="key_{{ . }}"><a href="{{ $url }}">{{ . | title }}</a></text>
+    <span id="key_{{ . }}">{{ . | title }}</span>
         {{- end -}}
 </div>
     {{- end -}}
