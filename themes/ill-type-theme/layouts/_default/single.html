@@ -1,0 +1,50 @@
+{{ define "header" }}
+    {{ partial "titlebar.html" . }}
+    {{ partial "nav.html" . }}
+    {{ partial "search.html" . }}
+{{ end }}
+
+{{ define "main" }}
+	<div class="row" data-bpm="{{ .Params.bpm }}">
+		<div class="waveform-container">
+			<canvas class="waveform-bg"></canvas>
+			<canvas class="waveform-progress"></canvas>
+		</div>
+
+		<section class="TrackDescription">
+			{{ if .Content }}
+				{{ .Content }}
+			{{ else }}
+				<p>{{ partial "desc.html" . }}</p>
+			{{ end }}
+		</section> 
+
+		<div class="Track" data-track-id="{{ .Title | urlize }}">
+			<img src="/svg/play.svg" class="TrackPlay" alt="play">
+			<text class="TrackTitle">{{ .Title }}</text> 
+			{{ partial "taglist.html" . }} 
+			{{ partial "bpm.html" . }}
+			{{ partial "songkey.html" . }}
+		</div>
+
+		{{ range .Params.audio }}
+			<audio class="TrackAudio" src="{{ . }}" preload="none" type="audio/mpeg">
+				Your browser doesn't support embedded audio.
+			</audio>
+		{{ end }} {{/* range .Params.audio */}}
+
+		<div class="variants-container" style="display: none;">
+			{{ partial "variants.html" . }}
+		</div> 
+	</div>
+{{ end }}
+
+{{ define "footer" }}
+    {{ partial "contact.html" . }}
+    {{ partial "leases.html" . }}
+    {{ partial "cart.html" . }}
+    {{ partial "checkout.html" . }}
+    {{ partial "buttons.html" . }}
+    {{ partial "playlist.html" . }}
+    {{ partial "player.html" . }}
+{{ end }}

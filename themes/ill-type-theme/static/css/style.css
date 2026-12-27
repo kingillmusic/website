@@ -95,6 +95,7 @@ nav { width: 95%; margin: auto; }
   font-style: italic;
   text-transform: uppercase;
   scroll-margin-top: 20em;
+  background-color: #fff;
 }
 
 /* === TRACKS === */
@@ -130,6 +131,10 @@ nav { width: 95%; margin: auto; }
 }
 .taglist span { font-size: 70%; }
 .songkey text, .bpm text { font-weight: 700; }
+a .TrackPage { display: flex; align-items: center; }
+.TrackPage { max-height: 0.8em; } 
+.TrackDescription > p { margin: 0; padding: 20px; background-color: #ffe6e6; }
+  
 
 .waveform-container {
   position: relative;
@@ -260,8 +265,6 @@ h2 { text-align: center; margin: -5% 0 5% 0; }
   text-transform: uppercase;
 }
 
-strong { text-transform: uppercase; }
-
 /* === CHECKOUT === */
 .invalid {
   border: 2px solid red;
@@ -328,8 +331,7 @@ input.invalid { border-color: #c00; }
   z-index: 2;
 }
 
-
-/* === SHARE === */
+/* === CONTACT === */
 #CopiedMessage {
   display: none;
   top: 50%;

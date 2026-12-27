@@ -1,42 +1,65 @@
-// Map footer button IDs to their related modal IDs (only for simple toggle buttons)
+// Map footer button id → the modal it toggles.
+// Any button NOT in this map just closes all modals.
 const buttonModalMap = {
   add: 'playlist-modal',
-  share: 'CopiedMessage'
-  // showLeasesBtn is intentionally omitted – it will close all lease modals
+  contact: 'CopiedMessage',
 };
 
 const allModalIds = ['playlist-modal', 'leasesModal', 'cartModal', 'checkoutModal', 'CopiedMessage'];
 
-// Record which modals were open BEFORE any click handling
-document.addEventListener('mousedown', function(e) {
-  const btn = e.target.closest('.footerButtons');
-  if (!btn) return;
+// 1. Record which modals are open BEFORE any click handling runs.
+document.addEventListener('mousedown', (e) => {
+  if (!e.target.closest('.footerButtons')) return;
   const state = {};
   allModalIds.forEach(id => {
     const el = document.getElementById(id);
-    state[id] = el && el.style.display !== 'none';
+    // getComputedStyle reflects CSS rules, not just inline styles
+    state[id] = el && getComputedStyle(el).display !== 'none';
   });
   window._modalOpenBeforeClick = state;
 }, true);
 
-// Close all modals EXCEPT the one explicitly mapped to the clicked button
-document.addEventListener('click', function(e) {
+// 2. On click: close everything, then reopen the target modal only if it was
+//    closed before the click. That is the toggle.
+document.addEventListener('click', (e) => {
   const btn = e.target.closest('.footerButtons');
   if (!btn) return;
 
-  const keepModalId = buttonModalMap[btn.id] || '';   // empty if not mapped (like showLeasesBtn)
+  const targetId = buttonModalMap[btn.id] || '';
+  const before   = window._modalOpenBeforeClick || {};
+  const wasOpen  = targetId ? before[targetId] : false;
 
+  // Close every modal unconditionally.
   allModalIds.forEach(id => {
-    if (id === keepModalId) return;
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
 
-  // Reset backgrounds for all buttons except the one just clicked
-  const addBtn = document.getElementById('add');
-  if (addBtn && btn.id !== 'add') addBtn.style.background = '#d7ffff';
-  const showLeasesBtn = document.getElementById('showLeasesBtn');
-  if (showLeasesBtn && btn.id !== 'showLeasesBtn') showLeasesBtn.style.backgroundColor = '#d7ffff';
-  const shareBtn = document.getElementById('share');
-  if (shareBtn && btn.id !== 'share') shareBtn.style.background = '#d7ffff';
+	const openDisplay = (el) =>
+		el.classList.contains('modal-overlay') ? 'flex' : 'block';
+
+  // Reopen target only if it was closed before → this is the "toggle".
+  // If it was open, we just closed it and we don't reopen → toggle off.
+  if (targetId && !wasOpen) {
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.style.display = openDisplay(el);
+      if (targetId === 'playlist-modal') {
+        window.onPlaylistModalOpen?.();
+      }
+    }
+  }
+
+  // Reset backgrounds for buttons not clicked.
+  ['add', 'showLeasesBtn', 'contact'].forEach(id => {
+    if (id === btn.id) return;
+    const el = document.getElementById(id);
+    if (el) el.style.backgroundColor = '#d7ffff';
+  });
+
+  // Set the clicked button's background from its modal's new state.
+  if (targetId) {
+    const el = document.getElementById(targetId);
+    btn.style.backgroundColor = (el && el.style.display === 'block') ? '#bfb' : '#d7ffff';
+  }
 }, true);

@@ -2,7 +2,7 @@ import "./waveform.js";
 import "./progress.js";
 import "./playlist.js";
 import "./search.js";
-import "./popup.js";
+import "./contact.js";
 import "./leases.js";
 import "./webshop.js";
 import "./redirect.js";

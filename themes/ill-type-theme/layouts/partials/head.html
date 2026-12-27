@@ -1,23 +1,67 @@
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
 <meta name="robots" content="index, follow">
-<meta name="description" content="Purchase beats, create playlists and stream ad-free: experimental, trap, EDM & chill study music.">
 
-<meta property="og:title" content="Purchase beats, create playlists and stream ad-free: experimental, trap, EDM & chill study music">
-<meta property="og:description" content="Purchase beats, create playlists and stream ad-free: experimental, trap, EDM & chill study music.">
-<!--meta property="og:image" content="https://kingillmusic.com/cover.jpg"-->
-<meta property="og:url" content="https://kingillmusic.com">
+{{/* primary genre = first tag */}}
+{{- $genre := "unknown" -}}
+{{- with .Params.tags -}}
+  {{- if reflect.IsSlice . -}}
+    {{- $genre = index . 0 -}}
+  {{- else -}}
+    {{- $genre = . -}}
+  {{- end -}}
+{{- end -}}
+
+{{/* expand shorthand genre names */}}
+{{- $genreMap := dict
+  "exp"  "experimental"
+-}}
+{{- $genreDisplay := index $genreMap $genre | default $genre -}} 
+
+{{/* --- per-page description --- */}}
+{{ $desc := "" }}
+{{ if eq .Kind "page" }}
+  {{ $desc = .Description | default (printf "%s — %s type beat, %s BPM, key %s. Free for non-profit use." .Title $genreDisplay .Params.bpm .Params.key) }}
+{{ else if eq .Kind "home" }}
+   {{ $count := 0 }}
+  {{ with .Site.GetPage "/beats" }}{{ $count = len .Pages }}{{ end }}
+  {{ $desc = printf "ill x eezyh — original experimental, trap, EDM & chill study beats. %d+ instrumentals to stream for free and lease starting from $25." $count }}
+{{ else if eq .Kind "section" }}
+  {{ $desc = printf "Browse all %d beats by ill x eezyh. Search by BPM, key, or genre tag — experimental, trap, EDM & chill study. Stream, playlist, or lease from $25." (len .Pages) }}
+{{ end }}
+{{ $desc = $desc | plainify | truncate 155 }}
+
+{{/* --- per-page title --- */}}
+{{ $title := "" }}
+{{ if eq .Kind "page" }}
+  {{ $title = printf "%s — %s type beat, %s BPM, key %s" .Title $genreDisplay .Params.bpm .Params.key }}
+{{ else if eq .Kind "home" }}
+  {{ $title = printf "%s — Experimental, Trap, EDM & Chill Study Beats" .Site.Title }}
+{{ else }}
+  {{ $title = printf "%s beats | %s" .Title .Site.Title }}
+{{ end }}
+
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ .Permalink }}">
+
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+{{ if eq .Kind "page" }}
+<meta property="og:type" content="music.song">
+{{ range first 1 .Params.audio }}
+<meta property="og:audio" content="{{ . | absURL }}">
+{{ end }}
+{{ else }}
 <meta property="og:type" content="website">
+{{ end }}
 
+{{ with .Site.Params.favicon }}<link rel="icon" href="{{ . }}">{{ end }}
 <link rel="preload" href="{{ "css/style.css" | relURL }}" as="style">
 <link rel="stylesheet" href="{{ "css/style.css" | relURL }}">
 
-<title>{{ .Site.Title | lower }}</title>
-{{ if isset .Params "tags" }}<meta name="keywords" content="{{ with .Params.tags }}{{ delimit . ", " }}{{ end }}">{{ end -}}
-{{ with .Site.Params.favicon }}<link rel="icon" href="{{ . }}">{{ end -}}
-
 {{ $music := resources.Get "js/list/music.js" | js.Build | minify | fingerprint }}
-<script type="module" src="{{ $music.RelPermalink }}"></script> 
+<script type="module" src="{{ $music.RelPermalink }}"></script>
 
-{{ partial "schema.html" . }} 
+{{ partial "schema.html" . }}

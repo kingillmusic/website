@@ -20,7 +20,10 @@
 			{{ partial "taglist.html" . }}
 			{{ partial "bpm.html" . }}
 			{{ partial "songkey.html" . }}
-			&nbsp;
+			<a href="{{ .RelPermalink }}">
+				<img src="/svg/link.svg" class="TrackPage" alt="single">
+			</a>
+			<!--&nbsp;-->
 		</div>
 		
 		{{ range .Params.audio }}

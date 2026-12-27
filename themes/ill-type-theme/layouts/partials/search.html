@@ -1,4 +1,15 @@
-<div id="SearchContainer">
+{{/* --- per-page title --- */}}
+{{ if eq .Kind "page" }}
+	<div id="SearchContainer">
+		<input id="SearchBox" type="text" disabled/>
+	</div>
+{{ else }}
+	<div id="SearchContainer">
+		<input id="SearchBox" type="text" placeholder="search track name or bpm..."/>
+	</div>
+{{ end }}
+
+<!--div id="SearchContainer">
 	<input id="SearchBox" type="text" placeholder="search track name or bpm..."/>
-</div>
+</div-->
 

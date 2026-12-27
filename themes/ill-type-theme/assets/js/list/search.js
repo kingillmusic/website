@@ -1,31 +1,28 @@
 import { row, trt } from "./music.js";
 
-const
-    searchBox = document.getElementById("SearchBox"),
-    scrollTop = document.getElementById("top"),
-    search = () => {
-        let query = searchBox.value.toUpperCase();
+const searchBox = document.getElementById("SearchBox");
+const scrollTop = document.getElementById("top");
 
-        for (let s = 0; s < row.length; s++) {
-            // Build searchable text: visible cell content + BPM value
-            let searchable = trt[s].innerHTML.toUpperCase();
-            const bpm = row[s].dataset.bpm;   // may be undefined
-            if (bpm !== undefined && bpm !== "") {
-                // Append BPM with a space to avoid word concatenation
-                searchable += " " + bpm;
-            }
+const search = () => {
+  if (!searchBox) return;
+  const query = searchBox.value.toUpperCase();
 
-            // Show row if query matches anywhere in the combined string
-            if (searchable.indexOf(query) > -1) {
-                row[s].style.display = "";
-            } else {
-                row[s].style.display = "none";
-            }
-        }
-    };
+  for (let s = 0; s < row.length; s++) {
+    let searchable = trt[s].innerHTML.toUpperCase();
+    const bpm = row[s].dataset.bpm;
+    if (bpm !== undefined && bpm !== "") {
+      searchable += " " + bpm;
+    }
+    row[s].style.display = searchable.indexOf(query) > -1 ? "" : "none";
+  }
+};
 
-searchBox.addEventListener("keyup", search);
+if (searchBox) {
+  searchBox.addEventListener("keyup", search);
+}
 
-scrollTop.addEventListener("click", () => {
+if (scrollTop && searchBox) {
+  scrollTop.addEventListener("click", () => {
     searchBox.scrollIntoView({ behavior: "smooth" });
-});
+  });
+}

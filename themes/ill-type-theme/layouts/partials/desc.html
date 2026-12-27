@@ -1,0 +1,57 @@
+{{- $title := .Title | upper -}}
+{{- $bpm   := .Params.bpm -}}
+{{- $key   := .Params.key -}}
+{{- $date  := .Date.Format "January 2, 2006" -}}
+
+{{/* primary genre = first tag */}}
+{{- $genre := "unknown" -}}
+{{- with .Params.tags -}}
+  {{- if reflect.IsSlice . -}}
+    {{- $genre = index . 0 -}}
+  {{- else -}}
+    {{- $genre = . -}}
+  {{- end -}}
+{{- end -}}
+
+{{/* expand shorthand genre names */}}
+{{- $genreMap := dict
+  "exp"  "experimental"
+-}}
+{{- $genreDisplay := index $genreMap $genre | default $genre -}}
+
+{{/* "a" vs "an" based on first letter of the *display* genre */}}
+{{- $article := "a" -}}
+{{- if in "aeiouAEIOU" (substr $genreDisplay 0 1) -}}{{- $article = "an" -}}{{- end -}}
+
+{{/* lowest lease tier from variants, e.g. "35k" → "35 thousand" */}}
+{{- $streams := "35 thousand" -}}
+{{- with .Params.variants -}}
+  {{- $first := index . 0 -}}
+  {{- $num := replace $first "k" "" -}}
+  {{- $streams = printf "%s thousand" $num -}}
+{{- end -}}
+
+{{/* price: per-track front matter, else site param, else 25 */}}
+{{- $price := .Params.leasePrice | default (.Site.Params.leasePrice | default 25) -}}
+
+{{- $openers := slice
+  "This track is called"
+  "You're looking at"
+  "Here's"
+  "Listen to"
+-}}
+{{- $opener := index $openers (mod (len .Title) (len $openers)) -}}
+
+{{- $text := printf "%s <strong>%s</strong> with a <strong>BPM of %s</strong> and in the key of <strong>%s</strong>, it was uploaded <strong>%s</strong> and has %s <strong>%s</strong> vibe. You can lease this track for as low as <strong>$%v</strong> for <strong>%s</strong> streams. Or download for free if you don't plan on monetizing."
+	(htmlEscape $opener)
+    (htmlEscape $title)
+    (htmlEscape $bpm)
+    (htmlEscape $key)
+    (htmlEscape $date)
+    $article
+    (htmlEscape $genreDisplay)
+    $price
+    (htmlEscape $streams)
+-}}
+
+{{- return ($text | safeHTML) -}}

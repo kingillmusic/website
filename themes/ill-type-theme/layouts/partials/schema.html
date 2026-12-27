@@ -1,29 +1,80 @@
-{{ $tracks := .Site.GetPage "/beats" }}
-{{ range $tracks.Pages }}
+{{ if eq .Kind "page" }}
+{{/* Track detail page: one MusicRecording for the current track */}}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "MusicRecording",
-  "name": "{{ .Title }}",
-  {{- if .Params.tags -}}
-  {{- $primary := index .Params.tags 0 -}}
-  "genre": "{{ $primary }}",
-  {{- end -}}
-  "byArtist": { "@type": "MusicGroup", "name": "ill x eezyh" }, 
-  {{ if or .Params.key .Params.bpm }}
+  "name": {{ .Title | jsonify }},
+  "url": {{ .Permalink | jsonify }},
+  "datePublished": {{ .Date.Format "2006-01-02" | jsonify }},
+  "byArtist": {
+    "@type": "MusicGroup",
+    "name": {{ .Site.Title | jsonify }}
+  }
+  {{- with .Description }},
+  "description": {{ . | jsonify }}
+  {{- end }}
+  {{- with .Params.tags }},
+  "genre": {{ index . 0 | jsonify }}
+  {{- end }}
+  {{- with index .Params.audio 0 }},
+  "audio": {
+    "@type": "AudioObject",
+    "contentUrl": {{ . | absURL | jsonify }},
+    "encodingFormat": "audio/ogg"
+  }
+  {{- end }}
+  {{- if or .Params.key .Params.bpm }},
   "additionalProperty": [
-    {{ if .Params.key }}{
+    {{- if .Params.key }}
+    {
       "@type": "PropertyValue",
       "name": "musical key",
-      "value": "{{ .Params.key }}"
-    }{{ end }}{{ if and .Params.key .Params.bpm }},{{ end }}
-    {{ if .Params.bpm }}{
+      "value": {{ .Params.key | jsonify }}
+    }
+    {{- end }}
+    {{- if and .Params.key .Params.bpm }},{{ end }}
+    {{- if .Params.bpm }}
+    {
       "@type": "PropertyValue",
       "name": "tempo",
-      "value": "{{ .Params.bpm }}",
+      "value": {{ .Params.bpm | jsonify }},
       "unitText": "BPM"
-    }{{ end }}
-  ]{{ end }}
+    }
+    {{- end }}
+  ]
+  {{- end }}
+}
+</script>
+
+{{ else if eq .Kind "section" }}
+{{/* Track list page: ItemList of detail URLs, one item per track */}}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": {{ .Title | jsonify }},
+  "itemListElement": [
+    {{- range $i, $p := .Pages }}
+    {
+      "@type": "ListItem",
+      "position": {{ add $i 1 }},
+      "url": {{ $p.Permalink | jsonify }},
+      "name": {{ $p.Title | jsonify }}
+    }{{ if ne (add $i 1) (len $.Pages) }},{{ end }}
+    {{- end }}
+  ]
+}
+</script>
+
+{{ else if eq .Kind "home" }}
+{{/* Homepage: site-level WebSite schema */}}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": {{ .Site.Title | jsonify }},
+  "url": {{ .Site.BaseURL | jsonify }}
 }
 </script>
 {{ end }}

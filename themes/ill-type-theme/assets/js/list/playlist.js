@@ -401,6 +401,11 @@ export function togglePlaylistModal() {
 
 window.add = togglePlaylistModal;
 
+window.onPlaylistModalOpen = () => {
+  renderPlaylistList();
+  document.getElementById('new-playlist-name')?.focus();
+};
+
 // ========== IMPORT (compressed + legacy) ==========
 function checkForImportHash() {
   const hash = window.location.hash;

@@ -1,18 +1,26 @@
-<div id="buttons">
-	<div class="footerButtons" id="top">
-		<img alt="top" src="/svg/up.svg">
-	</div>
+<div id="buttons"> 
+	{{ if eq .Kind "home" }}
+		<div class="footerButtons" id="top">
+			<img alt="top" src="/svg/up.svg">
+		</div>
+	{{ else }}
+		<a href="/">
+			<div class="footerButtons" id="home">
+				<img alt="home" src="/svg/link.svg">
+			</div>
+		</a>
+	{{ end }}
 
-	<div onclick="dcm()" class="footerButtons" id="share">
-		<img alt="share" src="/svg/message.svg">
+	<div class="footerButtons" id="contact">
+		<img alt="contact" src="/svg/message.svg">
 	</div>
 
 	<div class="footerButtons" id="showLeasesBtn">
-		<img alt="leases" src="/svg/buy.svg">
+		<img alt="leases" src="/svg/cart.svg">
 		<span class="itemcount">0</span>
 	</div> 
 
-	<div onclick="add()" class="footerButtons" id="add">
+	<div class="footerButtons" id="add">
 		<img alt="add to playlist" src="/svg/plus.svg">
 	</div>
 </div>
