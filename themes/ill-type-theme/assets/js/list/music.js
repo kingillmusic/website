@@ -65,7 +65,6 @@ const pause = () => {
     for (let s = 0; s < row.length; s++)
         pAudio.pause(),
         pp.src = "/svg/play.svg",
-		go.style.color = "#000",
 		trp[s].src = "/svg/play.svg",
 		row[s].style.boxShadow = "none"
 },
@@ -86,11 +85,11 @@ previous = () => {
 
 play = () => {
 	pAudio.play(),
-	go.style.color = "#bab",
 	pp.src = "/svg/pause.svg",
 	trp[trn].src = "/svg/stop.svg", 
 	row[trn].style.boxShadow = "0px 4px 4px 0px #bab",
 	row[trn].style.transition = "box-shadow 0.2s ease-in-out" 
+	row[trn].scrollIntoView({ behavior:"smooth" })
 };
 
 // Play a track by its row index (0‑based). Does NOT reshuffle or change the global `a` array.

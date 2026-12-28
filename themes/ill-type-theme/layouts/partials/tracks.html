@@ -16,7 +16,7 @@
 
 		<div class="Track" data-track-id="{{ .Title | urlize }}">
 			<img src="/svg/play.svg" class="TrackPlay" alt="play">
-			<text class="TrackTitle">{{ .Title }}</text>
+			<span class="TrackTitle">{{ .Title }}</span>
 			{{ partial "taglist.html" . }}
 			{{ partial "bpm.html" . }}
 			{{ partial "songkey.html" . }}

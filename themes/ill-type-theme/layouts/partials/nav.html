@@ -3,7 +3,7 @@
 
 <div id="tagcloud">
 	<nav>
-		<label for="touch"><span id="genres">genres</span><span>...</span></label>
+		<label for="touch"><h1 id="head">ILL MUSIC X EEZYH</h1><span><i>CLICK TO BROWSE GENRES</i></span></label>
 		<input type="checkbox" id="touch">
 		<ul class="slide">
 			{{ range $name, $items := .Site.Taxonomies.tags }}
@@ -18,7 +18,7 @@
 			{{ end }}
 			{{ end }}
 			<li>
-				<a href="/"><span>All</span><span>*</span></a>
+				<a href="/"><span>ALL GENRES</span><span>*</span></a>
 			</li>
 		</ul>
 	</nav>
