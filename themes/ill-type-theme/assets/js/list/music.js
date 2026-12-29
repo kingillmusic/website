@@ -89,7 +89,6 @@ play = () => {
 	trp[trn].src = "/svg/stop.svg", 
 	row[trn].style.boxShadow = "0px 4px 4px 0px #bab",
 	row[trn].style.transition = "box-shadow 0.2s ease-in-out" 
-	row[trn].scrollIntoView({ behavior:"smooth" })
 };
 
 // Play a track by its row index (0‑based). Does NOT reshuffle or change the global `a` array.

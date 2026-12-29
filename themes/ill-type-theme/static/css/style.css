@@ -47,6 +47,53 @@ label > span { color: #bab; }
 #GotoTrack { font-weight: bold; cursor: pointer; margin: 0; font-size: 2.2em; }
 #name { font-size: 0.7em; }
 
+.IntroPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+  overflow: hidden;
+  background-color: #fff;
+}
+
+#introToggle:checked + .IntroPanel {
+  grid-template-rows: 1fr;
+}
+
+#introToggle {
+  display: none;
+}
+
+.IntroPanel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.IntroPanel-content {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #eee;
+  position: relative;
+}
+
+.IntroPanel p {
+  margin: 0 0 0.75rem 0;
+  line-height: 1.5;
+}
+.IntroPanel p:last-child { margin-bottom: 0; }
+
+.IntroDismiss {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
 /* === NAV === */
 #tagcloud {
   padding-top: 7rem;
@@ -85,7 +132,7 @@ nav { width: 95%; margin: auto; }
   display: flex;
   justify-content: center;
   align-items: center;
-  margin: 20px 0;
+  margin: 20px 0 0 0;
 }
 
 #SearchBox {

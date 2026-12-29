@@ -1,5 +1,6 @@
 import "./waveform.js";
 import "./progress.js";
+import "./intro.js";
 import "./playlist.js";
 import "./search.js";
 import "./contact.js";
