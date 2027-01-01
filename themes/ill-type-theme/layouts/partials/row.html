@@ -17,7 +17,7 @@
 		</div>
 		
 		{{ range .Params.audio }}
-		<audio class="TrackAudio" src="{{ . }}" preload="none" type="audio/mpeg">
+		<audio class="TrackAudio" src="{{ . }}" preload="auto" type="audio/mpeg">
 				Your browser doesn't support embedded audio.
 		</audio>
 		{{ end }} {{/* range .Params.audio */}}
