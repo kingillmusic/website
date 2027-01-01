@@ -61,7 +61,4 @@
 <link rel="preload" href="{{ "css/style.css" | relURL }}" as="style">
 <link rel="stylesheet" href="{{ "css/style.css" | relURL }}">
 
-{{ $music := resources.Get "js/list/music.js" | js.Build | minify | fingerprint }}
-<script type="module" src="{{ $music.RelPermalink }}"></script>
-
 {{ partial "schema.html" . }}

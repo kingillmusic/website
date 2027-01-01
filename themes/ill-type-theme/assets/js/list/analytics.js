@@ -1,4 +1,4 @@
-import { pAudio, go } from "./music.js";   // pAudio is the audio element
+import { audio, go } from "./music.js";   // audio is the audio element
 
 console.log('Analytics script loaded');
 
@@ -77,17 +77,17 @@ console.log('Analytics script loaded');
     // Send page view
     sendEvent('page_view');
 
-    if (!pAudio) {
-        console.error('Analytics: pAudio not available');
+    if (!audio) {
+        console.error('Analytics: audio not available');
         return;
     }
 
     let lastTrackId = null;
 
     // ---- Audio play / pause / ended handlers ----
-    pAudio.addEventListener('play', () => {
+    audio.addEventListener('play', () => {
         const trackId = getCurrentTrackId();
-		if (trackId && Math.abs(pAudio.currentTime) < 0.1) {
+		if (trackId && Math.abs(audio.currentTime) < 0.1) {
             // Send track play event (only once per track)
             sendEvent('track_play', trackId);
         }
@@ -98,14 +98,14 @@ console.log('Analytics script loaded');
         }
     });
 
-    pAudio.addEventListener('pause', () => {
+    audio.addEventListener('pause', () => {
         if (isPlaying) {
             addCurrentPlayTime();
             isPlaying = false;
         }
     });
 
-    pAudio.addEventListener('ended', () => {
+    audio.addEventListener('ended', () => {
         if (isPlaying) {
             addCurrentPlayTime();
             isPlaying = false;

@@ -1,3 +1,5 @@
+import "./rows.js";
+import "./music.js";
 import "./waveform.js";
 import "./progress.js";
 import "./intro.js";

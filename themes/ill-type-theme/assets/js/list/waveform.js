@@ -1,7 +1,8 @@
-import { pAudio } from "./music.js";
+import { audio } from "./music.js";
+import { allRows } from "./rows.js";
 
 (function() {
-    pAudio || console.error("Waveform: PlayerAudio not found");
+    audio || console.error("Waveform: PlayerAudio not found");
 
     const BAR_WIDTH = 1;
     const BAR_SPACING = 3;
@@ -15,6 +16,7 @@ import { pAudio } from "./music.js";
     let resizeObserver = null;
     let waveformWorker = null;
     let intersectionObserver = null;
+    let playing = null;
 
     // Request queue for worker messages
     const workerQueue = [];
@@ -37,25 +39,20 @@ import { pAudio } from "./music.js";
         console.error('Web Workers not supported.');
     }
 
-    function getWaveformColors() {
-        const style = getComputedStyle(document.documentElement);
-        return {
-            gray: '#777777',
-            progress: '#87ffff'
-        };
-    }
-
     function processWorkerQueue() {
         if (workerQueue.length === 0 || activeWorkerMessages >= MAX_CONCURRENT_WORKER_MESSAGES) {
             return;
         }
 
-        const message = workerQueue.shift();
+        const message = workerQueue.pop() // newest first;
         activeWorkerMessages++;
         waveformWorker.postMessage(message.data);
     }
 
     function queueWorkerMessage(data) {
+        data.index = Number(data.index);
+        const old = workerQueue.findIndex(m => m.data.index === data.index);
+        if (old !== -1) workerQueue.splice(old, 1);
         workerQueue.push({ data });
         processWorkerQueue();
     }
@@ -66,10 +63,8 @@ import { pAudio } from "./music.js";
 
         const { index, grayBitmap, progressBitmap } = e.data;
         const w = waveforms[index];
-        if (!w) return;
+        if (!w || !grayBitmap) return; // load failed
 
-        w.bitmapGray = grayBitmap;
-        w.bitmapProgress = progressBitmap;
         w.hasRendered = true;
 
         w.bgCtx.clearRect(0, 0, w.bgCanvas.width, w.bgCanvas.height);
@@ -77,19 +72,21 @@ import { pAudio } from "./music.js";
 
         w.fgCtx.clearRect(0, 0, w.fgCanvas.width, w.fgCanvas.height);
         w.fgCtx.drawImage(progressBitmap, 0, 0);
+        grayBitmap.close();
+        progressBitmap.close();
 
-        if (pAudio.src === w.src && pAudio.duration) {
+        if (audio.src === w.src && audio.duration) {
             updateProgressForWaveform(w);
         }
     }
 
     function updateTimeDisplay() {
-        if (!pAudio.duration || !isFinite(pAudio.duration)) return;
+        if (!audio.duration || !isFinite(audio.duration)) return;
         if (window.eDuration && typeof formatTime === "function") {
-            eDuration.textContent = formatTime(pAudio.duration);
+            eDuration.textContent = formatTime(audio.duration);
         }
         if (window.sDuration && typeof formatTime === "function") {
-            const remaining = pAudio.duration - pAudio.currentTime;
+            const remaining = audio.duration - audio.currentTime;
             sDuration.textContent = formatTime(remaining);
         }
     }
@@ -97,7 +94,7 @@ import { pAudio } from "./music.js";
     function initWaveforms() {
         if (!waveformWorker) return;
 
-        const rows = document.querySelectorAll('.row');
+        const rows = allRows;
 
         // Setup intersection observer for lazy loading
         if (window.IntersectionObserver) {
@@ -107,68 +104,38 @@ import { pAudio } from "./music.js";
             });
         }
 
-        for (let i = 0; i < rows.length; i++) {
-            const trackAudio = rows[i].querySelector('.TrackAudio');
-            const bgCanvas = rows[i].querySelector('.waveform-bg');
-            const fgCanvas = rows[i].querySelector('.waveform-progress');
-            if (!trackAudio || !bgCanvas || !fgCanvas) continue;
-
-            const container = bgCanvas.parentElement;
-            const width = container.clientWidth;
-            const height = container.clientHeight;
-
-            bgCanvas.width = width;
-            bgCanvas.height = height;
-            fgCanvas.width = width;
-            fgCanvas.height = height;
-
-            const barCount = Math.max(1, Math.floor(width / (BAR_WIDTH + BAR_SPACING)));
-            waveforms[i] = {
-                bgCanvas,
-                bgCtx: bgCanvas.getContext('2d'),
-                fgCanvas,
-                fgCtx: fgCanvas.getContext('2d'),
-                src: trackAudio.src,
-                waveformData: null,
-                bitmapGray: null,
-                bitmapProgress: null,
-                barCount,
-                hasRendered: false,
-                isQueued: false
-            };
-            bgCanvas.dataset.waveformIndex = i;
-            srcIndexMap.set(trackAudio.src, i);
-
-            // Observe the row for lazy loading
-            if (intersectionObserver) {
-                intersectionObserver.observe(rows[i]);
-            } else {
-                // Fallback: render immediately if no IntersectionObserver
-                renderWaveform(i, width, height, barCount);
-            }
-        }
-
         // ResizeObserver on containers
         if (window.ResizeObserver) {
             resizeObserver = new ResizeObserver(handleResizeEntries);
-            waveforms.forEach(w => {
-                if (w && w.bgCanvas) {
-                    resizeObserver.observe(w.bgCanvas.parentElement);
-                }
-            });
         }
 
+		for (let i = 0; i < rows.length; i++) {
+    		const trackAudio = rows[i].querySelector('.TrackAudio');
+    		const bgCanvas = rows[i].querySelector('.waveform-bg');
+    		const fgCanvas = rows[i].querySelector('.waveform-progress');
+    		if (!trackAudio || !bgCanvas || !fgCanvas) continue;
+
+    		waveforms[i] = {
+        		bgCanvas, fgCanvas, src: trackAudio.src,
+        		hasRendered: false, isQueued: false
+    		};
+    		bgCanvas.dataset.waveformIndex = i;
+    		srcIndexMap.set(trackAudio.src, i);
+    		intersectionObserver.observe(rows[i]);
+        } 
+
         // Timeupdate listener
-        if (pAudio) {
-            pAudio.addEventListener('timeupdate', () => {
-                const index = srcIndexMap.get(pAudio.src);
-                if (index !== undefined) {
-                    updateProgressForWaveform(waveforms[index]);
-                }
+        if (audio) {
+            audio.addEventListener('timeupdate', () => {
+                const w = waveforms[srcIndexMap.get(audio.src)];
+                // Reset the progress bar of the previous track
+                if (playing && playing !== w) playing.fgCanvas.style.clipPath = '';
+                playing = w;
+                if (w) updateProgressForWaveform(w);
                 updateTimeDisplay();
             });
         } else {
-            console.warn('pAudio not available yet');
+            console.warn('audio not available yet');
         }
     }
 
@@ -183,16 +150,19 @@ import { pAudio } from "./music.js";
                 const w = waveforms[index];
                 if (!w || w.hasRendered || w.isQueued) continue;
 
-                const container = w.bgCanvas.parentElement;
-                const width = container.clientWidth;
-                const height = container.clientHeight;
+				const container = w.bgCanvas.parentElement;
+				const width = container.clientWidth;
+				const height = container.clientHeight;
+				if (!width || !height) continue; // stays observed, can retry
 
-                if (width > 0 && height > 0) {
-                    renderWaveform(index, width, height, w.barCount);
-                }
+				w.bgCanvas.width = w.fgCanvas.width = width;
+				w.bgCanvas.height = w.fgCanvas.height = height;
+				w.bgCtx = w.bgCanvas.getContext('2d');
+				w.fgCtx = w.fgCanvas.getContext('2d');
+				w.barCount = Math.max(1, Math.floor(width / (BAR_WIDTH + BAR_SPACING)));
 
-                // Stop observing this row once queued
-                intersectionObserver.unobserve(row);
+				renderWaveform(index, width, height, w.barCount); resizeObserver?.observe(container);
+				intersectionObserver.unobserve(row);
             }
         }
     }
@@ -202,7 +172,6 @@ import { pAudio } from "./music.js";
         if (!w) return;
 
         w.isQueued = true;
-        const { gray, progress } = getWaveformColors();
 
         queueWorkerMessage({
             audioSrc: w.src,
@@ -214,8 +183,8 @@ import { pAudio } from "./music.js";
             contrastExp: CONTRAST_EXPONENT,
             maxBarHeightFrac: MAX_BAR_HEIGHT_FRAC,
             index: index,
-            grayColor: gray,
-            progressColor: progress
+            grayColor: '#777777',
+            progressColor: '#87ffff'
         });
     }
 
@@ -229,13 +198,11 @@ import { pAudio } from "./music.js";
                 const w = waveforms[index];
                 if (!w) continue;
 
-                const { width, height } = entry.contentRect;
+				const width = container.clientWidth;
+				const height = container.clientHeight;
 
-                if (width <= 0 || height <= 0) {
-                    w.bgCtx.clearRect(0, 0, w.bgCanvas.width, w.bgCanvas.height);
-                    w.fgCtx.clearRect(0, 0, w.fgCanvas.width, w.fgCanvas.height);
-                    continue;
-                }
+                // Hidden (e.g. by search): keep what is already drawn
+                if (width <= 0 || height <= 0) continue;
 
                 if (w.bgCanvas.width !== width || w.bgCanvas.height !== height) {
                     w.bgCanvas.width = w.fgCanvas.width = width;
@@ -261,30 +228,24 @@ import { pAudio } from "./music.js";
     });
 
     function handleSeek(e, bgCanvas) {
-        if (!pAudio.duration) return;
+        if (!audio.duration) return;
         const index = bgCanvas.dataset.waveformIndex;
         if (index === undefined) return;
         const w = waveforms[index];
-        if (w.src !== pAudio.src) return;
+        if (!w || w.src !== audio.src) return;
         const rect = bgCanvas.getBoundingClientRect();
         const clickX = e.clientX - rect.left;
-        const seekPercent = Math.max(0, Math.min(1, clickX / bgCanvas.width));
-        pAudio.currentTime = seekPercent * pAudio.duration;
+        const seekPercent = Math.max(0, Math.min(1, clickX / rect.width));
+        audio.currentTime = seekPercent * audio.duration;
         updateProgressForWaveform(w);
     }
 
     function updateProgressForWaveform(w) {
         if (!w.fgCanvas) return;
-        const progress = pAudio.currentTime / pAudio.duration;
+        const progress = audio.currentTime / audio.duration;
         const clipPercent = (1 - progress) * 100;
         w.fgCanvas.style.clipPath = `inset(0 ${clipPercent}% 0 0)`;
     }
-
-    window.addEventListener("beforeunload", () => {
-        waveformWorker && waveformWorker.terminate();
-        resizeObserver && resizeObserver.disconnect();
-        intersectionObserver && intersectionObserver.disconnect();
-    });
 
     if (document.readyState === 'loading') {
         document.addEventListener("DOMContentLoaded", initWaveforms);

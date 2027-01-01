@@ -436,14 +436,25 @@ input.invalid { border-color: #c00; }
 }
 
 #PlayerPlay { max-height: 3em; }
-#Next, #Previous { max-height: 2em; }
+#Next,
+#Previous { max-height: 2em; }
 #StartDuration { font-size: 0.7em; }
 #EndDuration { display: none; }
-#Shuffle, #Repeat { max-height: 1.5em; }
+#Shuffle,
+#Repeat { max-height: 1.5em; }
 
-#PlayerPlay:active, #Next:active, #Previous:active, #Shuffle:active, #Repeat:active {
+#PlayerPlay:active,
+ #Next:active,
+ #Previous:active,
+ #Shuffle:active,
+ #Repeat:active {
   box-shadow: 0px 1px 2px 1px;
 }
+
+#Shuffle,
+#Repeat { background: #d7ffff; }
+#Shuffle.on,
+#Repeat.on { background: #eeeeee; }
 
 /* === PLAYLIST === */
 .modal-overlay {

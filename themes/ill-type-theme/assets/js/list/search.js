@@ -1,14 +1,17 @@
 import { row, trt } from "./music.js";
 
+import { allRows, showUpTo } from "./rows.js";
+
 const searchBox = document.getElementById("SearchBox");
 const scrollTop = document.getElementById("top");
 
 const search = () => {
   if (!searchBox) return;
   const query = searchBox.value.toUpperCase();
+  if (query) showUpTo(allRows.length - 1);
 
   for (let s = 0; s < row.length; s++) {
-    let searchable = trt[s].innerHTML.toUpperCase();
+    let searchable = trt[s].textContent.toUpperCase();
     const bpm = row[s].dataset.bpm;
     if (bpm !== undefined && bpm !== "") {
       searchable += " " + bpm;
@@ -18,7 +21,7 @@ const search = () => {
 };
 
 if (searchBox) {
-  searchBox.addEventListener("keyup", search);
+  searchBox.addEventListener("input", search);
 }
 
 if (scrollTop && searchBox) {

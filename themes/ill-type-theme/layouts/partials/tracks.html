@@ -7,33 +7,12 @@
 
 {{ $paginator := .Paginate $pages 200 }} 
 
-{{ range $paginator.Pages }}
-    <div class="row" data-bpm="{{ .Params.bpm }}">
-		<div class="waveform-container">
-			<canvas class="waveform-bg"></canvas>
-			<canvas class="waveform-progress"></canvas>
-		</div>
-
-		<div class="Track" data-track-id="{{ .Title | urlize }}">
-			<img src="/svg/play.svg" class="TrackPlay" alt="play">
-			<span class="TrackTitle">{{ .Title }}</span>
-			{{ partial "taglist.html" . }}
-			{{ partial "bpm.html" . }}
-			{{ partial "songkey.html" . }}
-			<a href="{{ .RelPermalink }}">
-				<img src="/svg/link.svg" class="TrackPage" alt="single">
-			</a>
-			<!--&nbsp;-->
-		</div>
-		
-		{{ range .Params.audio }}
-		<audio class="TrackAudio" src="{{ . }}" preload="none" type="audio/mpeg">
-				Your browser doesn't support embedded audio.
-		</audio>
-		{{ end }} {{/* range .Params.audio */}}
-
-		<div class="variants-container" style="display: none;">
-			{{ partial "variants.html" . }}
-		</div>
-	</div>
+{{ range first 50 $paginator.Pages }}
+    {{ partial "row.html" . }}
 {{ end }}
+
+<template id="MoreRows">
+    {{ range after 50 $paginator.Pages }}
+        {{ partial "row.html" . }}
+    {{ end }}
+</template>

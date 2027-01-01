@@ -117,13 +117,14 @@ self.onmessage = async function(e) {
     } = e.data;
 
 	if (width <= 0 || height <= 0) {
+		self.postMessage({ index });
 		return;
 	}
 
     // 1. Fetch and decompress the waveform data
     const amplitudes = await loadWaveformData(audioSrc);
     if (!amplitudes) {
-        // Could send an error message back if needed
+        self.postMessage({ index }); // always reply, or the queue stalls
         return;
     }
 
