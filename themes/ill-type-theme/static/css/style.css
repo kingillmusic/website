@@ -24,8 +24,8 @@ header { background: #d7ffff; }
   align-items: center; 
 }
 
-h1 { color: #b9b; margin: 0 }
-label > span { color: #bab; }
+h1 { margin: 0; font-size: 12px; }
+label > p { margin: 0.5rem; color: #bab; }
 
 .TitleBar {
   display: grid;
@@ -51,8 +51,7 @@ label > span { color: #bab; }
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.35s ease;
-  overflow: hidden;
-  background-color: #fff;
+  overflow: hidden; 
 }
 
 #introToggle:checked + .IntroPanel {
@@ -69,7 +68,7 @@ label > span { color: #bab; }
 }
 
 .IntroPanel-content {
-  padding: 1rem 1.5rem;
+  padding: 0.5rem;
   border-top: 1px solid #eee;
   position: relative;
 }
@@ -77,6 +76,8 @@ label > span { color: #bab; }
 .IntroPanel p {
   margin: 0 0 0.75rem 0;
   line-height: 1.5;
+  font-size: 80%;
+  color: #444444;
 }
 .IntroPanel p:last-child { margin-bottom: 0; }
 
@@ -119,6 +120,13 @@ nav { width: 95%; margin: auto; }
   transition: max-height 0.3s ease, opacity 0.3s ease;
   list-style: none;
   opacity: 1;
+}
+
+.slide li span {
+  background: #87a0f1;
+  color: #ffffff;
+  width: 100%;
+  padding: 5px;
 }
 
 .slide li a {
@@ -438,7 +446,7 @@ input.invalid { border-color: #c00; }
 #PlayerPlay { max-height: 3em; }
 #Next,
 #Previous { max-height: 2em; }
-#StartDuration { font-size: 0.7em; }
+#StartDuration { font-size: 0.8em; font-weight: bold;}
 #EndDuration { display: none; }
 #Shuffle,
 #Repeat { max-height: 1.5em; }

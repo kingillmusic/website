@@ -3,7 +3,24 @@
 
 <div id="tagcloud">
 	<nav>
-		<label for="touch"><h1 id="head">ILL MUSIC X EEZYH</h1><span><i>CLICK TO BROWSE GENRES</i></span></label>
+		<label for="touch">
+		<input type="checkbox" id="introToggle" checked> 
+			<section class="IntroPanel" aria-label="About this catalog">
+    			<div class="IntroPanel-inner">
+    	    		<div class="IntroPanel-content">
+    	        		<p><i>
+            			Browse original instrumentals from ill x eezyh;
+						free to stream in your browser.
+						Every beat lists its BPM, key, and genre so you can filter by
+            			tempo or mood: trap, EDM, experimental, and chill are all here.
+    	        		</p></i>
+    	    		</div>
+    			</div>
+			</section> 
+			<p>
+				<i>CLICK TO LIST GENRES</i><br><span>...</span>
+			</p>
+		</label>
 		<input type="checkbox" id="touch">
 		<ul class="slide">
 			{{ range $name, $items := .Site.Taxonomies.tags }}
@@ -12,12 +29,9 @@
 				<a href="{{ $url | absURL }}" id="tag_{{ $name }}">
 					<span>{{ $name | title | upper }}</span>
 					<span>{{ .Pages.Len }}</span>
-				</a><hr>
+				</a>
 			</li>
 			{{ end }}
-			<li>
-				<a href="/"><span>ALL GENRES</span><span>*</span></a>
-			</li>
 		</ul>
 	</nav>
 </div>
